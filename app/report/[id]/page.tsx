@@ -16,9 +16,9 @@ import { useRouter } from "next/navigation"
 import { useHistory } from "@/components/history-provider"
 import { useEffect, useState, useRef } from "react"
 import { InteractiveLogo } from "@/components/interactive-logo"
-import { toast } from "@/components/ui/use-toast"
+import { toast } from "@/hooks/use-toast"
 import html2canvas from "html2canvas"
-import jsPDF from "jspdf"
+import { downloadReportPdf } from "@/lib/generate-report-pdf"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -124,9 +124,18 @@ export default function ReportPage({ params }: ReportParams) {
   }
 
   const shareReport = async (format: 'image' | 'pdf') => {
-    if (!reportRef.current) return
-
     try {
+      if (format === 'pdf') {
+        await downloadReportPdf(report)
+        toast({
+          title: "PDF report downloaded",
+          description: "Your formatted A4 clinical screening report has been saved.",
+        })
+        return
+      }
+
+      if (!reportRef.current) return
+
       const buttonContainer = document.getElementById('share-button-container')
       if (buttonContainer) {
         buttonContainer.style.display = 'none'
@@ -136,26 +145,16 @@ export default function ReportPage({ params }: ReportParams) {
         scale: 2,
         useCORS: true,
         logging: false,
+        backgroundColor: '#0f172a',
       })
 
-      if (format === 'image') {
-        const imageData = canvas.toDataURL('image/png')
-        const link = document.createElement('a')
-        link.href = imageData
-        link.download = `derm-report-${report.id}.png`
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-      } else {
-        const imgData = canvas.toDataURL('image/png')
-        const pdf = new jsPDF({
-          orientation: 'portrait',
-          unit: 'px',
-          format: [canvas.width, canvas.height]
-        })
-        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height)
-        pdf.save(`derm-report-${report.id}.pdf`)
-      }
+      const imageData = canvas.toDataURL('image/png')
+      const link = document.createElement('a')
+      link.href = imageData
+      link.download = `derm-report-${report.id}.png`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
 
       if (buttonContainer) {
         buttonContainer.style.display = 'block'
@@ -163,8 +162,8 @@ export default function ReportPage({ params }: ReportParams) {
 
       toast({
         title: "Report shared successfully",
-        description: `Your report has been saved as a ${format.toUpperCase()} file.`,
-      });
+        description: "Your report has been saved as an image file.",
+      })
     } catch (error) {
       console.error('Error sharing report:', error)
       const errorButtonContainer = document.getElementById('share-button-container')
@@ -176,7 +175,7 @@ export default function ReportPage({ params }: ReportParams) {
         title: "Error sharing report",
         description: "Please try again later.",
         variant: "destructive",
-      });
+      })
     }
   }
 
@@ -262,12 +261,55 @@ export default function ReportPage({ params }: ReportParams) {
                     <h3 className="font-medium text-teal-600 dark:text-teal-400 text-xl">{report.condition}</h3>
                     <p className="text-slate-600 dark:text-slate-300 mt-2">{report.description}</p>
                     {report.confidence && (
-                      <div className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                        <span>Confidence: </span>
-                        <span className="font-medium">{(report.confidence * 100).toFixed(1)}%</span>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                        <div>
+                          <span>Confidence: </span>
+                          <span className="font-medium">{(report.confidence * 100).toFixed(1)}%</span>
+                        </div>
+                        {report.modelUsed && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-300 border border-teal-500/20">
+                            {report.modelUsed.includes('ensemble') ? '3-Model TTA Ensemble' : report.modelUsed}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
+
+                  {/* Top Differential Possibilities */}
+                  {Array.isArray(report.differentials) && report.differentials.length > 0 && (
+                    <div className="space-y-3 rounded-lg bg-slate-100/80 dark:bg-slate-800/50 p-3 border border-[color:hsl(var(--border))] dark:border-slate-700/60">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium text-slate-700 dark:text-slate-200 text-sm">
+                          Differential Possibilities (Top {Math.min(3, report.differentials.length)})
+                        </h4>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">Consensus score</span>
+                      </div>
+                      <div className="space-y-2.5">
+                        {report.differentials.slice(0, 3).map((diff: { name: string; confidence: number; icd?: string }, idx: number) => {
+                          const pct = Math.max(1, Math.min(100, diff.confidence * 100));
+                          return (
+                            <div key={idx} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs gap-2">
+                                <span className={idx === 0 ? "font-medium text-teal-600 dark:text-teal-300" : "text-slate-600 dark:text-slate-300"}>
+                                  {idx + 1}. {diff.name}
+                                  {diff.icd ? <span className="ml-1.5 text-[10px] text-slate-400">({diff.icd})</span> : null}
+                                </span>
+                                <span className="font-medium tabular-nums text-slate-700 dark:text-slate-200">
+                                  {(diff.confidence * 100).toFixed(1)}%
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div
+                                  className={idx === 0 ? "h-full bg-teal-500 rounded-full" : "h-full bg-slate-400 dark:bg-slate-500 rounded-full"}
+                                  style={{ width: `${pct.toFixed(1)}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Severity Section */}
                   <div className="space-y-3">

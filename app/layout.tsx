@@ -2,14 +2,35 @@ import type React from "react"
 import { ThemeProvider } from "@/components/theme-provider"
 import "./globals.css"
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
+import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
 import { HistoryProvider } from "@/components/history-provider"
 import { AnimatedFavicon } from "@/components/app-icons/animated-favicon"
 import { AccessibilityProvider } from "@/components/accessibility-provider"
 import { AccessibilitySettings } from "@/components/accessibility-settings"
 import { AudioAccessibility } from "@/components/audio-accessibility"
 import { SkipToContent } from "@/components/skip-to-content"
-const inter = Inter({ subsets: ["latin"] })
+import { SwCleanup } from "@/components/sw-cleanup"
+import { Toaster } from "@/components/ui/toaster"
+
+const jakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+})
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+})
 
 export const metadata: Metadata = {
   title: "Derm AI - Skin Health Assistant",
@@ -21,7 +42,6 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  generator: 'v0.dev',
   applicationName: "Derm AI",
   appleWebApp: {
     title: "Derm AI",
@@ -43,17 +63,23 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${jakartaSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className={jakartaSans.className}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <HistoryProvider>
             <AccessibilityProvider>
               <SkipToContent />
+              <SwCleanup />
               <AnimatedFavicon />
               <main id="main-content" tabIndex={-1}>
                 {children}
               </main>
               <AccessibilitySettings />
+              <Toaster />
               <AudioAccessibility 
                 audioDescription="Welcome to Derm AI, your skin health assistant. Use the navigation at the bottom of the screen to explore the app."
               />

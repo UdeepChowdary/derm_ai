@@ -10,6 +10,16 @@ type Report = {
   condition: string
   description: string
   severity: string
+  riskScore?: number
+  confidence?: number
+  differentials?: Array<{
+    name: string
+    confidence: number
+    icd: string
+    readMoreUrl?: string
+    classificationId?: string
+  }>
+  modelUsed?: string
   recommendations: string[]
   imageUrl: string
   imageQuality?: number | null

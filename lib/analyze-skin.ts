@@ -29,6 +29,14 @@ export function isSkinDetectionWarning(result: AnalysisResult): result is SkinDe
   return 'isNonSkinImage' in result && result.isNonSkinImage === false;
 }
 
+export type DifferentialPrediction = {
+  name: string
+  confidence: number
+  icd: string
+  readMoreUrl?: string
+  classificationId?: string
+}
+
 export type SkinAnalysisResult = {
   id: string
   condition: string
@@ -36,6 +44,8 @@ export type SkinAnalysisResult = {
   severity: 'Low' | 'Moderate' | 'High'
   riskScore: number
   confidence: number
+  differentials?: DifferentialPrediction[]
+  modelUsed?: string
   recommendations: string[]
   conditionDetails: {
     symptoms: string[]
@@ -162,6 +172,162 @@ const mockAnalysisResults: SkinAnalysisResult[] = [
     additionalNotes: "Psoriasis is a chronic condition that can go through cycles of flare-ups and remission. It's not contagious but can be hereditary."
   }
 ];
+
+interface ConditionGuidance {
+  symptoms: string[];
+  causes: string[];
+  treatmentOptions: string[];
+  preventionTips?: string[];
+  isBenignOrNormal?: boolean;
+}
+
+const CONDITION_GUIDANCE_MAP: Record<string, ConditionGuidance> = {
+  "unknown-normal": {
+    symptoms: ["Skin surface appears uniform without a strong lesion pattern", "No obvious acute inflammatory lesion flagged"],
+    causes: ["Normal skin variation, lighting differences, or mild non-specific redness"],
+    treatmentOptions: ["Routine gentle cleansing, daily moisturizing, and broad-spectrum SPF 30+ sun protection."],
+    isBenignOrNormal: true,
+  },
+  "acne-rosacea": {
+    symptoms: ["Comedones, inflamed papules, or pustules", "Facial flushing or persistent central redness", "Localized tenderness or visible small vessels"],
+    causes: ["Follicular hyperkeratinization and excess sebum", "Neurovascular dysregulation and Cutibacterium acnes", "UV, heat, or hormonal triggers"],
+    treatmentOptions: ["Gentle non-comedogenic cleanser, mineral SPF, and dermatologist-guided benzoyl peroxide, azelaic acid, or topical retinoids."],
+  },
+  "atopic-dermatitis": {
+    symptoms: ["Dry, itchy, erythematous flexural or patchy plaques", "Skin barrier irritation, scaling, or excoriations"],
+    causes: ["Skin barrier impairment (filaggrin deficiency)", "Immune hyper-reactivity and environmental allergens"],
+    treatmentOptions: ["Frequent fragrance-free emollients, lukewarm gentle bathing, and prescribed topical anti-inflammatory creams."],
+  },
+  "bullous": {
+    symptoms: ["Fluid-filled blisters (vesicles or bullae)", "Fragile skin erosions, crusting, or surrounding erythema"],
+    causes: ["Autoimmune blistering disorders, severe friction, infection, or drug reactions"],
+    treatmentOptions: ["Avoid rupturing blisters cleanly and seek prompt dermatologist evaluation for diagnostic biopsy and targeted therapy."],
+  },
+  "bacterial-infection": {
+    symptoms: ["Warm, erythematous, swollen skin or honey-colored crusting", "Localized tenderness, oozing, or expanding borders"],
+    causes: ["Superficial bacterial entry (Staphylococcus or Streptococcus) through minor breaks in the skin barrier"],
+    treatmentOptions: ["Prompt clinician assessment for appropriate topical or oral antibiotic therapy; monitor for spreading warmth or fever."],
+  },
+  "eczema": {
+    symptoms: ["Dry, itchy, erythematous patches", "Skin barrier irritation or scaling", "Possible fissuring during flares"],
+    causes: ["Skin barrier dysfunction", "Immune hyper-reactivity", "Environmental triggers, allergens, or dry air"],
+    treatmentOptions: ["Fragrance-free barrier emollients, trigger avoidance, and topical anti-inflammatory therapy if prescribed."],
+  },
+  "drug-eruption": {
+    symptoms: ["Widespread symmetric erythematous macules or papules", "Acute onset of pruritic rash"],
+    causes: ["Cutaneous hypersensitivity reaction to a newly started or adjusted medication or supplement"],
+    treatmentOptions: ["Consult your prescribing clinician promptly before stopping essential medications; seek urgent care if mucosal soreness, blisters, or fever develop."],
+  },
+  "alopecia": {
+    symptoms: ["Localized or diffuse thinning or well-demarcated patches of hair loss", "Possible mild scalp scaling or follicular changes"],
+    causes: ["Androgenetic, autoimmune (alopecia areata), stress-induced (telogen effluvium), or scalp inflammatory factors"],
+    treatmentOptions: ["Dermatologist evaluation (trichoscopy and targeted lab work) to guide topical, intralesional, or systemic therapy."],
+  },
+  "viral-mucocutaneous": {
+    symptoms: ["Grouped vesicles on an erythematous base or discrete hyperkeratotic papules", "Possible localized tingling, burning, or tenderness"],
+    causes: ["Cutaneous viral infection (HSV, VZV, or HPV) reactivated or transmitted via direct skin contact"],
+    treatmentOptions: ["Keep the area clean, avoid touching or sharing towels, and consult a healthcare provider for early antiviral or targeted therapy."],
+  },
+  "pigmentation-disorder": {
+    symptoms: ["Hypopigmented (lighter) or hyperpigmented (darker) skin patches", "Well-defined or mottled pigment irregularity"],
+    causes: ["Melanocyte dysfunction, autoimmune pigment loss (vitiligo), post-inflammatory hyperpigmentation, or melasma"],
+    treatmentOptions: ["Strict daily broad-spectrum SPF 50+ sun protection and dermatologist evaluation for pigment-regulating topical therapy."],
+  },
+  "lupus": {
+    symptoms: ["Photosensitive erythematous plaques (malar or discoid)", "Central atrophy, scaling, or follicular plugging"],
+    causes: ["Autoimmune connective tissue inflammation triggered or worsened by ultraviolet radiation"],
+    treatmentOptions: ["Strict UV photoprotection and specialist dermatology/rheumatology workup for targeted immunomodulatory care."],
+  },
+  "nail-disease": {
+    symptoms: ["Nail plate discoloration (yellow, white, or brown), thickening, or brittleness", "Subungual debris or nail bed separation"],
+    causes: ["Fungal infection (onychomycosis), repetitive microtrauma, psoriasis, or nutritional factors"],
+    treatmentOptions: ["Keep nails trimmed and dry; confirm with clinician microscopy/culture before long-course antifungal therapy."],
+  },
+  "contact-dermatitis": {
+    symptoms: ["Intensely itchy, erythematous, sometimes vesicular or linear rash", "Clear demarcation matching contact exposure"],
+    causes: ["Allergic or irritant skin reaction to plants (poison ivy), fragrances, metals (nickel), or harsh chemicals"],
+    treatmentOptions: ["Identify and wash away the offending trigger, apply cool compresses and barrier creams, and seek prescription topical steroids if widespread."],
+  },
+  "psoriasis": {
+    symptoms: ["Well-demarcated erythematous plaques", "Silvery-white or violaceous scaling", "Possible mild pruritus, fissuring, or joint stiffness"],
+    causes: ["Immune-mediated accelerated epidermal turnover", "Genetic predisposition", "Stress, infection, or skin trauma triggers"],
+    treatmentOptions: ["Daily keratolytics/emollients and dermatologist evaluation for topical corticosteroids, vitamin D analogues, phototherapy, or systemic care."],
+  },
+  "infestations-bites": {
+    symptoms: ["Clustered erythematous papules, burrows, or central puncta", "Intense pruritus, often worse at night"],
+    causes: ["Arthropod bites, mites (scabies), or localized hypersensitivity to insect saliva"],
+    treatmentOptions: ["Avoid scratching to prevent secondary infection; consult a pharmacist or clinician for soothing antihistamines or targeted antiparasitic treatment."],
+  },
+  "seborrheic-keratoses": {
+    symptoms: ["Waxy, stuck-on tan, brown, or dark plaques", "Slightly rough or verrucous surface"],
+    causes: ["Common benign epidermal proliferation associated with skin aging and genetics"],
+    treatmentOptions: ["Usually requires no treatment unless irritated; confirm with a dermatologist if it changes or mimics pigmented lesions."],
+    isBenignOrNormal: true,
+  },
+  "systemic-disease": {
+    symptoms: ["Cutaneous plaques, nodules, or rashes associated with broader metabolic or systemic signs"],
+    causes: ["Internal endocrine, vascular, nutritional, or inflammatory conditions presenting with skin manifestations"],
+    treatmentOptions: ["Schedule a comprehensive medical evaluation with a primary care physician or dermatologist."],
+  },
+  "tinea": {
+    symptoms: ["Annular or scaly plaques with an active raised border", "Central clearing or localized itching"],
+    causes: ["Superficial dermatophyte or yeast (Candida) fungal infection favored by warmth and moisture"],
+    treatmentOptions: ["Keep the area clean and dry; targeted topical antifungals recommended by a pharmacist or clinician."],
+  },
+  "urticaria": {
+    symptoms: ["Transient raised wheals (hives) with surrounding erythema", "Intense itching that migrates or resolves within 24 hours per lesion"],
+    causes: ["Histamine release triggered by allergens, viral infections, physical pressure/cold, or stress"],
+    treatmentOptions: ["Non-sedating oral antihistamines and trigger avoidance; seek emergency care if lip/tongue swelling or breathing difficulty occurs."],
+  },
+  "vascular-tumors": {
+    symptoms: ["Bright red, violaceous, or bluish vascular papule or plaque", "May blanch partially under pressure or bleed easily if traumatized"],
+    causes: ["Benign proliferation of cutaneous blood vessels (e.g., cherry angioma, hemangioma, pyogenic granuloma)"],
+    treatmentOptions: ["Often benign and monitored conservatively; consult a dermatologist for dermatoscopy if rapidly growing or bleeding."],
+    isBenignOrNormal: true,
+  },
+  "vasculitis": {
+    symptoms: ["Non-blanching palpable purpura or petechiae", "Possible localized tenderness or lower-extremity clustering"],
+    causes: ["Immune-complex inflammation of small blood vessel walls linked to infection, medication, or autoimmune factors"],
+    treatmentOptions: ["Prompt physician evaluation to assess underlying triggers and systemic involvement."],
+  },
+  "warts": {
+    symptoms: ["Well-circumscribed rough hyperkeratotic papules or smooth dome-shaped lesions", "Occasional pinpoint dark dots"],
+    causes: ["Cutaneous viral infection (HPV or Molluscum contagiosum) entering through minor skin micro-abrasions"],
+    treatmentOptions: ["Avoid picking to prevent spread; over-the-counter salicylic acid or clinician cryotherapy."],
+  },
+  "melanoma": {
+    symptoms: ["Asymmetric pigmented lesion with irregular borders or multiple colors (brown, black, red, white)", "Evolving size, shape, or elevation (ABCDE criteria)"],
+    causes: ["Malignant transformation of melanocytes driven by cumulative UV exposure and genetic susceptibility"],
+    treatmentOptions: ["Seek prompt in-person evaluation and dermatoscopy by a board-certified dermatologist for urgent excision/biopsy assessment."],
+  },
+  "moles": {
+    symptoms: ["Localized pigmented macule or papule", "Typically symmetric with uniform borders", "Stable coloration over time"],
+    causes: ["Benign clustering of melanocytes", "Genetic traits and cumulative UV exposure"],
+    treatmentOptions: ["Routine ABCDE self-monitoring; schedule dermatoscopic evaluation if asymmetry, border irregularity, color variation, or rapid growth appears."],
+    isBenignOrNormal: true,
+  },
+  "actinic-keratosis": {
+    symptoms: ["Rough, scaly, or gritty sun-exposed patches", "Pink, red, or tan flat-to-slightly-raised plaques"],
+    causes: ["Long-term cumulative UV damage to keratinocytes on sun-exposed skin"],
+    treatmentOptions: ["Dermatologist evaluation (cryotherapy, topical field therapy, and strict daily SPF 50+ sun protection)."],
+  },
+  "basal-cell-carcinoma": {
+    symptoms: ["Pearly or translucent papule with rolled borders or visible telangiectasias", "Non-healing sore that crusts, oozes, or bleeds repeatedly"],
+    causes: ["Chronic ultraviolet (UV) radiation damage to basal keratinocytes"],
+    treatmentOptions: ["Schedule prompt dermatologist evaluation and dermatoscopy for biopsy confirmation and definitive localized removal."],
+  },
+  "benign-tumors": {
+    symptoms: ["Firm, well-circumscribed dermal papule or slow-growing skin nodule", "Typically stable in size and uniform in color"],
+    causes: ["Benign localized proliferation of fibrous, appendageal, or epidermal tissue (e.g., dermatofibroma)"],
+    treatmentOptions: ["Usually benign requiring no active treatment; confirm with a dermatologist if painful, changing, or bleeding."],
+    isBenignOrNormal: true,
+  },
+  "vitiligo": {
+    symptoms: ["Well-demarcated depigmented (chalk-white) macules or patches", "Often symmetric or acral/periorificial distribution"],
+    causes: ["Autoimmune loss of functional epidermal melanocytes", "Genetic predisposition and oxidative stress factors"],
+    treatmentOptions: ["Daily broad-spectrum SPF 50+ sun protection and dermatologist evaluation for topical immunomodulators or phototherapy."],
+  },
+};
 
 // Helper function to map confidence score to severity
 function mapConfidenceToSeverity(confidence: number): 'Low' | 'Moderate' | 'High' {
@@ -943,26 +1109,64 @@ export async function analyzeSkinImage(imageData: string): Promise<AnalysisResul
     const topPrediction = data.predictions[0];
     console.log('Top prediction:', topPrediction);
 
+    const guidance = CONDITION_GUIDANCE_MAP[topPrediction.classificationId];
+    const isNormalSkin = topPrediction.classificationId === 'unknown-normal';
+    const severity: 'Low' | 'Moderate' | 'High' = isNormalSkin
+      ? 'Low'
+      : guidance?.isBenignOrNormal && topPrediction.confidence < 0.85
+        ? 'Low'
+        : mapConfidenceToSeverity(topPrediction.confidence);
+    const riskScore = isNormalSkin
+      ? Math.max(5, Math.round((1 - topPrediction.confidence) * 40))
+      : getRiskScoreFromConfidence(topPrediction.confidence);
+
+    const secondarySummary = data.predictions
+      .slice(1, 3)
+      .map((p: AutoDermPrediction) => `${p.name} (${(p.confidence * 100).toFixed(1)}%)`)
+      .join(', ');
+
     // Map the API response to our SkinAnalysisResult format
     const result: SkinAnalysisResult = {
       id: data.id,
       condition: topPrediction.name,
-      description: `Detected with ${(topPrediction.confidence * 100).toFixed(1)}% confidence`,
-      severity: mapConfidenceToSeverity(topPrediction.confidence),
-      riskScore: getRiskScoreFromConfidence(topPrediction.confidence),
+      description: isNormalSkin
+        ? `No clear dermatological lesion flagged (${(topPrediction.confidence * 100).toFixed(1)}% confidence)`
+        : `Detected with ${(topPrediction.confidence * 100).toFixed(1)}% confidence`,
+      severity,
+      riskScore,
       confidence: topPrediction.confidence,
-      recommendations: generateDefaultRecommendations(
-        topPrediction.name,
-        mapConfidenceToSeverity(topPrediction.confidence)
-      ),
+      differentials: data.predictions.slice(0, 3).map((p: AutoDermPrediction) => ({
+        name: p.name,
+        confidence: p.confidence,
+        icd: p.icd,
+        readMoreUrl: p.readMoreUrl,
+        classificationId: p.classificationId,
+      })),
+      modelUsed: typeof data.model === 'string' ? data.model : undefined,
+      recommendations: isNormalSkin
+        ? [
+            'Continue gentle daily cleansing and moisturizing.',
+            'Apply broad-spectrum SPF 30+ sunscreen daily.',
+            'Monitor any spot that changes in size, shape, or color.',
+          ]
+        : generateDefaultRecommendations(topPrediction.name, severity),
       conditionDetails: {
-        symptoms: ["Noticeable visual changes in skin area", "Irregularity in skin texture or coloration"],
-        causes: ["Genetic, environmental, or immunological factors"],
-        whenToSeeDoctor: getWhenToSeeDoctor(topPrediction.confidence),
-        treatmentOptions: ["Consult a qualified dermatologist for a comprehensive in-person examination and personalized care plan."],
+        symptoms: guidance?.symptoms ?? [
+          "Noticeable visual changes in skin area",
+          "Irregularity in skin texture or coloration",
+        ],
+        causes: guidance?.causes ?? [
+          "Genetic, environmental, or immunological factors",
+        ],
+        whenToSeeDoctor: isNormalSkin
+          ? 'No urgent indicators detected in this image. Consult a dermatologist if you notice new, changing, painful, or persistent skin symptoms.'
+          : getWhenToSeeDoctor(topPrediction.confidence),
+        treatmentOptions: guidance?.treatmentOptions ?? [
+          "Consult a qualified dermatologist for a comprehensive in-person examination and personalized care plan.",
+        ],
       },
       preventionTips: generatePreventionTips(topPrediction.name),
-      additionalNotes: `ICD Code: ${topPrediction.icd}. For more information, visit: ${topPrediction.readMoreUrl}`,
+      additionalNotes: `ICD Code: ${topPrediction.icd}.${secondarySummary ? ` Differential probabilities: ${secondarySummary}.` : ''} Reference: ${topPrediction.readMoreUrl}`,
       warning: warningMessage,
     };
 

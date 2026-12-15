@@ -9,7 +9,7 @@ import { useState, useRef } from "react"
 import { LoadingLogo } from "@/components/loading-logo"
 import { useHistory } from "@/components/history-provider"
 import { analyzeSkinImage, isSkinAnalysisResult, isNonSkinImageResult } from "@/lib/analyze-skin"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 import * as tf from '@tensorflow/tfjs';
 import * as faceLandmarksDetection from '@tensorflow-models/face-landmarks-detection';
 import '@tensorflow/tfjs-backend-webgl';
@@ -106,7 +106,6 @@ export default function ScanPage() {
       // Pre-process: try to crop to face to improve skin detection accuracy
       const processedImage = await cropFace(capturedImage)
       const result = await analyzeSkinImage(processedImage)
-      console.log('Analysis result:', JSON.stringify(result, null, 2));
 
       if (isNonSkinImageResult(result)) {
         setNonSkinMessage(result.message)
@@ -134,6 +133,8 @@ export default function ScanPage() {
           severity: result.severity || 'Moderate',
           riskScore: result.riskScore,
           confidence: result.confidence,
+          differentials: result.differentials,
+          modelUsed: result.modelUsed,
           recommendations: result.recommendations || [
             'Consult with a dermatologist for a professional evaluation.',
             'Monitor the area for any changes in size, shape, or color.'

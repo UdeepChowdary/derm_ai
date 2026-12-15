@@ -39,3 +39,6 @@ next-env.d.ts
 test-api.js
 test-api.ts
 test-simple.js
+
+# local model weights cache
+/.cache/

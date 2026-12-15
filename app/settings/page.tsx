@@ -148,7 +148,9 @@ export default function SettingsPage() {
               <CardContent className="space-y-4">
                 <div>
                   <h3 className="font-medium">Derm AI</h3>
-                  <p className="text-sm text-muted-foreground">Version 1.0.0</p>
+                  <p className="text-sm text-muted-foreground">
+                    Version 2.0.0 &middot; Local 3-Model ONNX Consensus Engine
+                  </p>
                 </div>
                 <div className="flex items-start space-x-3 p-3 bg-amber-50 dark:bg-amber-950/30 rounded-md">
                   <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />

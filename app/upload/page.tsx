@@ -20,7 +20,7 @@ import { useHistory } from "@/components/history-provider"
 import Image from "next/image"
 import { analyzeSkinImage, isNonSkinImageResult } from "@/lib/analyze-skin"
 import { LoadingLogo } from "@/components/loading-logo"
-import { toast } from "@/components/ui/use-toast"
+import { toast } from "@/hooks/use-toast"
 import { Progress } from "@/components/ui/progress"
 import { ImageCaptureGuide, ImageQualityAssessment } from "@/components/image-capture-guide"
 
@@ -47,6 +47,14 @@ export default function UploadPage() {
   const [showNonSkinPopup, setShowNonSkinPopup] = useState(false)
 
   useEffect(() => {
+    // Pick up image dropped from the landing page if present
+    const pendingUpload = sessionStorage.getItem('derm-ai-pending-upload')
+    if (pendingUpload) {
+      sessionStorage.removeItem('derm-ai-pending-upload')
+      setSelectedImage(pendingUpload)
+      setShowQualityAssessment(true)
+    }
+
     // Show photo tips to new users
     if (!localStorage.getItem('photo_tips_shown')) {
       setShowPhotoTips(true)
@@ -174,7 +182,6 @@ export default function UploadPage() {
     
     try {
       const analysis = await analyzeSkinImage(selectedImage)
-      console.log('Upload analysis result:', JSON.stringify(analysis, null, 2));
 
       if (isNonSkinImageResult(analysis)) {
         setShowNonSkinPopup(true)
@@ -190,6 +197,8 @@ export default function UploadPage() {
         severity: (analysis as any).severity || 'Moderate',
         riskScore: (analysis as any).riskScore,
         confidence: (analysis as any).confidence,
+        differentials: (analysis as any).differentials,
+        modelUsed: (analysis as any).modelUsed,
         recommendations: (analysis as any).recommendations || [
           'Consult with a dermatologist for a professional evaluation.',
           'Monitor the area for any changes in size, shape, or color.'

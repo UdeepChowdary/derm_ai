@@ -1,6 +1,15 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  analyzeSkinWithLocalModel,
+  InvalidSkinImageError,
+} from "@/lib/local-skin-model";
 
+export const runtime = "nodejs";
+
+const ANALYSIS_PROVIDER = (
+  process.env.ANALYSIS_PROVIDER || "local"
+).toLowerCase();
 const DEFAULT_AUTODERM_API_URL = "https://api.autoderm.ai/v1/infer-diseases/v1";
 const AUTODERM_API_URL =
   process.env.AUTODERM_API_URL ||
@@ -23,11 +32,39 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") || formData.get("image");
 
-    if (!file) {
+    if (!file || typeof file === "string") {
       return NextResponse.json(
         { success: false, message: "Missing required 'file' parameter in FormData" },
         { status: 400 }
       );
+    }
+
+    if (ANALYSIS_PROVIDER !== "autoderm") {
+      try {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const inference = await analyzeSkinWithLocalModel(buffer);
+
+        return NextResponse.json({
+          success: true,
+          message: "OK",
+          id: crypto.randomUUID(),
+          predictions: inference.predictions,
+          fitzpatrick: inference.fitzpatrick,
+          provider: "local",
+          model: inference.model,
+        });
+      } catch (err) {
+        if (err instanceof InvalidSkinImageError) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: err.message,
+            },
+            { status: 400 }
+          );
+        }
+        throw err;
+      }
     }
 
     const { searchParams } = new URL(request.url);

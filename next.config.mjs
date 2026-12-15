@@ -6,6 +6,7 @@ const nextConfig = {
   output: 'standalone',
   distDir: '.next',
   poweredByHeader: false,
+  serverExternalPackages: ['onnxruntime-node', 'sharp'],
 }
 
 export default nextConfig
