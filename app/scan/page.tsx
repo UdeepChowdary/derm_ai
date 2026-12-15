@@ -132,10 +132,15 @@ export default function ScanPage() {
           condition: result.condition || 'Unknown Condition',
           description: result.description || 'No description available',
           severity: result.severity || 'Moderate',
+          riskScore: result.riskScore,
+          confidence: result.confidence,
           recommendations: result.recommendations || [
             'Consult with a dermatologist for a professional evaluation.',
             'Monitor the area for any changes in size, shape, or color.'
           ],
+          conditionDetails: result.conditionDetails,
+          preventionTips: result.preventionTips,
+          additionalNotes: result.additionalNotes,
           imageUrl: capturedImage,
           warning: result.warning,
         };
@@ -221,38 +226,67 @@ export default function ScanPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-white dark:bg-slate-900">
-      <header className="p-4 flex items-center border-b border-slate-200 dark:border-slate-800">
+    <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-900 relative">
+      {/* Background Pattern */}
+      <div
+        className="absolute inset-0 z-0 opacity-5 dark:opacity-3 pointer-events-none"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%230f766e' fillOpacity='1' fillRule='evenodd'/%3E%3C/svg%3E")`,
+          backgroundSize: "300px 300px",
+        }}
+      ></div>
+      <header className="p-4 flex items-center border-b border-slate-200 dark:border-slate-800 relative z-10">
         <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="Go back">
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="ml-4 text-xl font-semibold text-slate-900 dark:text-white">Scan Skin Condition</h1>
       </header>
-      <main className="flex-1 flex flex-col items-center justify-center py-8 px-2">
-        <Card className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-none shadow-none">
-          <CardContent className="flex flex-col items-center">
+      <main className="flex-1 flex flex-col items-center justify-center py-8 px-4 relative z-10">
+        <Card className="w-full max-w-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg">
+          <CardContent className="flex flex-col items-center p-6">
             {showCamera && (
-              <div className="flex flex-col items-center gap-4 mt-4">
-                <div className="relative w-[340px] h-[340px]">
+              <div className="w-full flex flex-col items-center gap-4">
+                <div className="relative w-full max-w-[340px] aspect-square">
                   <video ref={videoRef} className="rounded-xl w-full h-full object-cover bg-black" autoPlay playsInline muted>
                     <track kind="captions" />
                   </video>
                   {/* Framing Guide Overlay */}
                   <div className="absolute inset-0 pointer-events-none rounded-xl border-2 border-white/30">
                     <div className="absolute inset-[15%] border-2 border-dashed border-teal-400/80 rounded-lg flex items-center justify-center">
-                      <span className="text-white/50 text-sm font-medium bg-black/20 px-2 py-1 rounded">Position condition here</span>
+                      <span className="text-white/80 text-xs font-medium bg-black/40 px-2.5 py-1 rounded">Position condition here</span>
                     </div>
                   </div>
                 </div>
-                <Button onClick={capturePhoto} className="bg-[#14B8A6] hover:bg-[#0f9788] text-white w-[340px]">
+                <Button onClick={capturePhoto} className="bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white w-full max-w-[340px] py-5">
                   <Camera className="mr-2 h-5 w-5" /> Capture Image
                 </Button>
                 <canvas ref={canvasRef} className="hidden" />
               </div>
             )}
+            {!showCamera && !capturedImage && (
+              <div className="w-full text-center py-6 space-y-4">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400">
+                  <Camera className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Camera Unavailable</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Please allow camera access or upload an existing photo instead.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <Button variant="outline" className="flex-1" onClick={() => setShowCamera(true)}>
+                    Retry Camera
+                  </Button>
+                  <Button className="flex-1 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white" onClick={() => router.push("/upload")}>
+                    Upload Photo
+                  </Button>
+                </div>
+              </div>
+            )}
             {capturedImage && isAnalyzing && (
-              <div className="flex flex-col items-center gap-4 mt-4 relative">
-                <img src={capturedImage} alt="Captured" className="rounded-xl w-[340px] h-[340px] object-cover opacity-60" />
+              <div className="w-full flex flex-col items-center gap-4 relative">
+                <img src={capturedImage} alt="Captured" className="rounded-xl w-full max-w-[340px] aspect-square object-cover opacity-60" />
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <LoadingLogo size="md" />
                   <div className="mt-4 text-lg font-medium text-white drop-shadow text-center">Analyzing skin condition...</div>
@@ -261,11 +295,11 @@ export default function ScanPage() {
             )}
 
             {capturedImage && !isAnalyzing && analysis && (
-              <div className="flex flex-col items-center w-full max-w-md mx-auto mt-6">
+              <div className="flex flex-col items-center w-full max-w-md mx-auto mt-4">
                 {/* Image */}
                 <img src={analysis.imageUrl} alt="Analyzed" className="rounded-xl w-[320px] h-[320px] object-cover mb-4 border-2 border-slate-200 dark:border-slate-800 shadow-lg" />
                 {/* Date/Time */}
-                <div className="text-slate-400 text-sm mb-4 flex items-center gap-2">
+                <div className="text-slate-500 dark:text-slate-400 text-sm mb-4 flex items-center gap-2">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                   {new Date().toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </div>
@@ -273,11 +307,11 @@ export default function ScanPage() {
                 <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-4 w-full">
                   <CardHeader>
                     <CardTitle className="text-slate-900 dark:text-white mb-1">Diagnosis</CardTitle>
-                    <div className="text-teal-400 font-semibold text-lg mb-1">
-                      <span className="hover:underline">{analysis.name}</span>
+                    <div className="text-teal-600 dark:text-teal-400 font-semibold text-lg mb-1">
+                      <span>{analysis.condition || analysis.name}</span>
                     </div>
-                    <CardDescription className="text-slate-300 dark:text-slate-400 mb-2">{analysis.description}</CardDescription>
-                    <div className="text-slate-200 dark:text-slate-500 text-sm"><span className="font-semibold">Severity</span><br />{analysis.severity}</div>
+                    <CardDescription className="text-slate-600 dark:text-slate-400 mb-2">{analysis.description}</CardDescription>
+                    <div className="text-slate-700 dark:text-slate-300 text-sm"><span className="font-semibold">Severity</span><br />{analysis.severity}</div>
                   </CardHeader>
                 </Card>
                 {/* Recommendations Card */}
@@ -290,7 +324,7 @@ export default function ScanPage() {
                       {analysis.recommendations.map((rec: string, idx: number) => (
                         <li key={idx} className="flex items-start gap-3">
                           <span className="flex items-center justify-center h-6 w-6 rounded-full bg-teal-600 text-white font-bold text-sm mt-0.5">{idx + 1}</span>
-                          <span className="text-slate-200 dark:text-slate-500">{rec}</span>
+                          <span className="text-slate-700 dark:text-slate-300">{rec}</span>
                         </li>
                       ))}
                     </ol>

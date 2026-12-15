@@ -862,16 +862,20 @@ export async function analyzeSkinImage(imageData: string): Promise<AnalysisResul
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('API Error Response:', errorText);
       
-      // If image is not of skin, return specific error
-      if (response.status === 400 && errorText.includes('not of skin')) {
-        console.warn('API reported non-skin image');
+      // If image is not of skin (Autoderm v1 400 or v2 422), surface non-skin popup
+      if (
+        (response.status === 400 || response.status === 422) &&
+        /not of skin|does not contain skin|no skin/i.test(errorText)
+      ) {
+        console.warn('API reported non-skin image:', errorText);
         return {
           isNonSkinImage: true,
           message: 'This image does not contain human skin and cannot be analyzed.'
         };
       }
+
+      console.error('API Error Response:', errorText);
       
       // If API limit is reached, fall back to mock data
       if (response.status === 429 || (errorText && errorText.includes('API_LIMIT_REACHED'))) {

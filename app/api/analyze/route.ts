@@ -1,12 +1,27 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
-const AUTODERM_API_URL = process.env.AUTODERM_API_URL || process.env.NEXT_PUBLIC_AUTODERM_API_URL || "https://autoderm.ai/v1/query";
-const AUTODERM_API_KEY = process.env.AUTODERM_API_KEY || process.env.NEXT_PUBLIC_AUTODERM_API_KEY || "";
+const DEFAULT_AUTODERM_API_URL = "https://api.autoderm.ai/v1/infer-diseases/v1";
+const AUTODERM_API_URL =
+  process.env.AUTODERM_API_URL ||
+  process.env.NEXT_PUBLIC_AUTODERM_API_URL ||
+  DEFAULT_AUTODERM_API_URL;
+const AUTODERM_API_KEY =
+  process.env.AUTODERM_API_KEY ||
+  process.env.NEXT_PUBLIC_AUTODERM_API_KEY ||
+  "";
+
+interface AutodermV2Prediction {
+  disease?: string;
+  name?: string;
+  confidence?: number;
+  icd_10?: string;
+}
 
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
-    const file = formData.get("file");
+    const file = formData.get("file") || formData.get("image");
 
     if (!file) {
       return NextResponse.json(
@@ -15,12 +30,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get optional query/form parameters with defaults matching the Autoderm spec
     const { searchParams } = new URL(request.url);
-    const model = (formData.get("model") as string) || searchParams.get("model") || "autoderm_v2_2";
-    const language = (formData.get("language") as string) || searchParams.get("language") || "en";
-    const simpleNames = (formData.get("simple_names") as string) || searchParams.get("simple_names") || "true";
-    const anonFilter = (formData.get("anon_filter") as string) || searchParams.get("anon_filter") || "false";
+    const anonFilter =
+      (formData.get("anon_filter") as string) ||
+      searchParams.get("anon_filter") ||
+      "false";
 
     // If no server-side API key is present, signal demo mode to the client
     if (!AUTODERM_API_KEY) {
@@ -34,15 +48,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Build outbound FormData to send to Autoderm AI
+    // Build outbound FormData matching Autoderm API v2 (/v1/infer-diseases/v1 expects 'image')
     const outboundFormData = new FormData();
-    outboundFormData.append("file", file);
+    outboundFormData.append("image", file);
 
     const queryParams = new URLSearchParams({
-      model,
-      language,
-      simple_names: simpleNames,
-      anon_filter: anonFilter,
+      include_skin_tone: "true",
+      require_anonymous: anonFilter === "true" ? "true" : "false",
     });
 
     const targetUrl = `${AUTODERM_API_URL}?${queryParams.toString()}`;
@@ -50,40 +62,75 @@ export async function POST(request: NextRequest) {
     const apiResponse = await fetch(targetUrl, {
       method: "POST",
       headers: {
-        "Api-Key": AUTODERM_API_KEY,
+        Authorization: `Bearer ${AUTODERM_API_KEY}`,
       },
       body: outboundFormData,
     });
 
     if (!apiResponse.ok) {
       const errorText = await apiResponse.text();
-      let errorJson: any = null;
+      let errorJson: Record<string, unknown> | null = null;
       try {
-        errorJson = JSON.parse(errorText);
+        errorJson = JSON.parse(errorText) as Record<string, unknown>;
       } catch {
         // Raw text response
       }
 
-      // Preserve status code for known conditions (e.g. 400 not of skin, 429 rate limit)
+      const detail =
+        (typeof errorJson?.detail === "string" && errorJson.detail) ||
+        (typeof errorJson?.message === "string" && errorJson.message) ||
+        (typeof errorJson?.error === "string" && errorJson.error) ||
+        errorText ||
+        "Autoderm API error";
+
       return NextResponse.json(
         {
           success: false,
           status: apiResponse.status,
-          message: errorJson?.message || errorJson?.error || errorText || "Autoderm API error",
+          message: detail,
           error: errorJson || errorText,
         },
         { status: apiResponse.status }
       );
     }
 
-    const data = await apiResponse.json();
-    return NextResponse.json(data);
-  } catch (error: any) {
+    const data = (await apiResponse.json()) as {
+      predictions?: AutodermV2Prediction[];
+      skin_tone?: { fitzpatrick?: number; prediction?: number } | null;
+      id?: string;
+    };
+
+    const predictions = Array.isArray(data.predictions)
+      ? data.predictions.map((p) => {
+          const label = p.name || p.disease || "Unknown Condition";
+          return {
+            name: label,
+            confidence: typeof p.confidence === "number" ? p.confidence : 0,
+            icd: p.icd_10 || "N/A",
+            readMoreUrl: `https://www.firstderm.com/?s=${encodeURIComponent(label)}`,
+            classificationId: p.disease || "",
+          };
+        })
+      : [];
+
+    const fitzpatrick =
+      data.skin_tone?.fitzpatrick ?? data.skin_tone?.prediction ?? 3;
+
+    return NextResponse.json({
+      success: true,
+      message: "OK",
+      id: data.id || crypto.randomUUID(),
+      predictions,
+      fitzpatrick,
+    });
+  } catch (error: unknown) {
     console.error("Error in /api/analyze proxy route:", error);
+    const message =
+      error instanceof Error ? error.message : "Internal server error during analysis proxy";
     return NextResponse.json(
       {
         success: false,
-        message: error?.message || "Internal server error during analysis proxy",
+        message,
       },
       { status: 500 }
     );

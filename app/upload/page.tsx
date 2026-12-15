@@ -188,10 +188,15 @@ export default function UploadPage() {
         condition: (analysis as any).condition || 'Unknown Condition',
         description: (analysis as any).description || 'No description available',
         severity: (analysis as any).severity || 'Moderate',
+        riskScore: (analysis as any).riskScore,
+        confidence: (analysis as any).confidence,
         recommendations: (analysis as any).recommendations || [
           'Consult with a dermatologist for a professional evaluation.',
           'Monitor the area for any changes in size, shape, or color.'
         ],
+        conditionDetails: (analysis as any).conditionDetails,
+        preventionTips: (analysis as any).preventionTips,
+        additionalNotes: (analysis as any).additionalNotes,
         imageUrl: selectedImage,
         imageQuality: imageQuality ? imageQuality.score : null,
         warning: (analysis as any).warning,
@@ -236,7 +241,7 @@ export default function UploadPage() {
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-900">
       <header className="p-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+          <Button variant="ghost" size="icon" onClick={() => router.back()} aria-label="Go back">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="ml-4 text-xl font-semibold text-slate-800 dark:text-white">Upload Image</h1>
@@ -245,40 +250,39 @@ export default function UploadPage() {
         <ImageCaptureGuide onClose={() => setShowPhotoTips(false)} />
       </header>
 
-      <main className="flex-1 container max-w-md mx-auto p-4 flex flex-col">
+      <main className="flex-1 container max-w-md mx-auto p-4 pb-8 flex flex-col">
         {/* Photo tips card - shown to new users */}
         {showPhotoTips && (
-          <Card className="mb-4 bg-teal-50 dark:bg-teal-950/30 border-teal-200 dark:border-teal-900">
-            <CardContent className="pt-4">
-              <div className="flex items-start">
-                <Camera className="h-5 w-5 text-teal-600 dark:text-teal-400 mr-3 mt-0.5 flex-shrink-0" />
-                <div>
-                  <h3 className="font-medium text-teal-700 dark:text-teal-300 mb-1">Tips for Better Photos</h3>
-                  <p className="text-sm text-teal-600 dark:text-teal-400 mb-2">
-                    For the most accurate analysis, ensure your photos are:
-                  </p>
-                  <ul className="text-xs text-teal-600 dark:text-teal-400 space-y-1 mb-3">
-                    <li className="flex items-start">
-                      <CheckCircle className="h-3 w-3 mr-1 mt-0.5 flex-shrink-0" />
+          <Card className="mb-3 bg-teal-50 dark:bg-teal-950/30 border-teal-200 dark:border-teal-900">
+            <CardContent className="pt-3 pb-3">
+              <div className="flex items-start gap-2.5">
+                <Camera className="h-4 w-4 text-teal-600 dark:text-teal-400 mt-1 flex-shrink-0" />
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <h3 className="font-medium text-sm text-teal-700 dark:text-teal-300">Tips for Better Photos</h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-teal-700 dark:text-teal-300"
+                      onClick={() => setShowPhotoTips(false)}
+                    >
+                      Got it
+                    </Button>
+                  </div>
+                  <ul className="text-xs text-teal-600 dark:text-teal-400 space-y-1">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
                       <span>Well-lit with natural daylight when possible</span>
                     </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="h-3 w-3 mr-1 mt-0.5 flex-shrink-0" />
+                    <li className="flex items-start gap-2">
+                      <CheckCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
                       <span>In focus and clearly showing the affected area</span>
                     </li>
-                    <li className="flex items-start">
-                      <CheckCircle className="h-3 w-3 mr-1 mt-0.5 flex-shrink-0" />
+                    <li className="flex items-start gap-2">
+                      <CheckCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
                       <span>Taken at a distance of 6-12 inches from the skin</span>
                     </li>
                   </ul>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300"
-                    onClick={() => setShowPhotoTips(false)}
-                  >
-                    Got it
-                  </Button>
                 </div>
               </div>
             </CardContent>
@@ -375,7 +379,7 @@ export default function UploadPage() {
         <div className="mt-auto space-y-4">
           {!selectedImage ? (
             <Button
-              className="w-full py-6 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+              className="w-full py-6 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white"
               onClick={triggerFileInput}
             >
               <Upload className="mr-2 h-5 w-5" />
@@ -384,7 +388,7 @@ export default function UploadPage() {
           ) : (
             <div className="flex flex-col gap-3">
               <Button
-                className="w-full py-6 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700"
+                className="w-full py-6 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white"
                 onClick={analyzeImage}
                 disabled={isAnalyzing}
               >

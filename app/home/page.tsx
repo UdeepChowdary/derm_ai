@@ -16,18 +16,12 @@ export default function HomePage() {
 
   const handleScan = () => {
     setIsLoading(true)
-    setTimeout(() => {
-      router.push("/scan")
-      setIsLoading(false)
-    }, 1000)
+    router.push("/scan")
   }
 
   const handleUpload = () => {
     setIsLoading(true)
-    setTimeout(() => {
-      router.push("/upload")
-      setIsLoading(false)
-    }, 1000)
+    router.push("/upload")
   }
 
   return (

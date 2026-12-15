@@ -21,7 +21,7 @@ export const API_KEYS = {
   
   // API Endpoints
   ENDPOINTS: {
-    AUTODERM: process.env.AUTODERM_API_URL || process.env.NEXT_PUBLIC_AUTODERM_API_URL || 'https://autoderm.ai/v1/query',
+    AUTODERM: process.env.AUTODERM_API_URL || process.env.NEXT_PUBLIC_AUTODERM_API_URL || 'https://api.autoderm.ai/v1/infer-diseases/v1',
     OPENUV: process.env.OPENUV_API_URL || process.env.NEXT_PUBLIC_OPENUV_API_URL || 'https://api.openuv.io/api/v1',
     OPENWEATHER: process.env.OPENWEATHER_API_URL || process.env.NEXT_PUBLIC_OPENWEATHER_API_URL || 'https://api.openweathermap.org/data/2.5',
     WAQI: process.env.WAQI_API_URL || process.env.NEXT_PUBLIC_WAQI_API_URL || 'https://api.waqi.info/feed'

@@ -42,9 +42,11 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 relative">
-      <header className="p-6 border-b border-slate-200 dark:border-slate-800 relative z-10">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-1">Settings</h1>
-        <p className="text-slate-500 dark:text-slate-400">Customize your app experience</p>
+      <header className="px-4 py-6 border-b border-slate-200 dark:border-slate-800 relative z-10">
+        <div className="max-w-md mx-auto">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white mb-1">Settings</h1>
+          <p className="text-slate-500 dark:text-slate-400">Customize your app experience</p>
+        </div>
       </header>
 
       <main className="flex-1 flex flex-col items-center py-8 px-2 pb-24 relative">
@@ -56,8 +58,8 @@ export default function SettingsPage() {
             backgroundSize: "300px 300px",
           }}
         ></div>
-        <PageTransition>
-          <div className="w-full max-w-md space-y-6 mx-auto relative z-10">
+        <PageTransition className="w-full max-w-md mx-auto">
+          <div className="w-full space-y-6 mx-auto relative z-10">
             {/* Appearance Card */}
             <Card className="border border-[color:hsl(var(--border))] rounded-xl bg-white dark:bg-slate-900 shadow-lg">
               <CardHeader>
@@ -84,6 +86,7 @@ export default function SettingsPage() {
                   <Switch
                     checked={theme === "dark"}
                     onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+                    aria-label="Toggle dark mode"
                   />
                 </div>
 

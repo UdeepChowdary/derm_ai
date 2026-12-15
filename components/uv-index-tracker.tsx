@@ -35,20 +35,20 @@ interface PollutionData {
 }
 
 const uvRiskLevels = {
-  low: { color: "bg-green-500", text: "Low", max: 2 },
-  moderate: { color: "bg-yellow-400", text: "Moderate", max: 5 },
-  high: { color: "bg-orange-400", text: "High", max: 7 },
-  "very-high": { color: "bg-red-500", text: "Very High", max: 10 },
-  extreme: { color: "bg-red-600", text: "Extreme", max: 11 },
+  low: { color: "bg-green-600", text: "Low", max: 2 },
+  moderate: { color: "bg-amber-600", text: "Moderate", max: 5 },
+  high: { color: "bg-orange-600", text: "High", max: 7 },
+  "very-high": { color: "bg-red-600", text: "Very High", max: 10 },
+  extreme: { color: "bg-red-700", text: "Extreme", max: 11 },
 }
 
 const pollutionLevels = {
-  "good": { color: "bg-green-500", text: "Good", max: 50 },
-  "moderate": { color: "bg-yellow-400", text: "Moderate", max: 100 },
-  "unhealthy-sensitive": { color: "bg-orange-400", text: "Unhealthy for Sensitive Groups", max: 150 },
-  "unhealthy": { color: "bg-red-400", text: "Unhealthy", max: 200 },
-  "very-unhealthy": { color: "bg-red-500", text: "Very Unhealthy", max: 300 },
-  "hazardous": { color: "bg-red-600", text: "Hazardous", max: 500 },
+  "good": { color: "bg-green-600", text: "Good", max: 50 },
+  "moderate": { color: "bg-amber-600", text: "Moderate", max: 100 },
+  "unhealthy-sensitive": { color: "bg-orange-600", text: "Unhealthy for Sensitive Groups", max: 150 },
+  "unhealthy": { color: "bg-red-600", text: "Unhealthy", max: 200 },
+  "very-unhealthy": { color: "bg-red-700", text: "Very Unhealthy", max: 300 },
+  "hazardous": { color: "bg-red-800", text: "Hazardous", max: 500 },
 }
 
 // Cache duration for environmental data
@@ -188,7 +188,7 @@ export function UVIndexTracker() {
     }
   }
 
-  const fetchEnvironmentalData = async () => {
+  const fetchEnvironmentalData = React.useCallback(async () => {
     setIsLoading(true);
     try {
       // Get user's location
@@ -294,7 +294,7 @@ export function UVIndexTracker() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   const getUVData = fetchEnvironmentalData;
   const getPollutionData = fetchEnvironmentalData;
@@ -328,15 +328,13 @@ export function UVIndexTracker() {
   }
 
   React.useEffect(() => {
-    getUVData()
-    getPollutionData()
+    fetchEnvironmentalData()
     // Refresh data every hour
     const interval = setInterval(() => {
-      getUVData()
-      getPollutionData()
+      fetchEnvironmentalData()
     }, 3600000)
     return () => clearInterval(interval)
-  }, [])
+  }, [fetchEnvironmentalData])
 
   return (
     <div className="space-y-6">
@@ -416,7 +414,7 @@ export function UVIndexTracker() {
                         className="h-3 rounded-full bg-gradient-to-r from-green-200 via-yellow-200 via-50% via-orange-200 to-red-300 dark:from-green-900 dark:via-yellow-900 dark:to-red-900 shadow-md"
                         indicatorClassName={cn("transition-all rounded-full shadow-lg", uvRiskLevels[uvData.risk].color)}
                       />
-                      <div className="flex justify-between text-xs text-slate-500">
+                      <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mt-2">
                         <span>Low</span>
                         <span>Moderate</span>
                         <span>High</span>
@@ -485,7 +483,7 @@ export function UVIndexTracker() {
                         className="h-3 rounded-full bg-gradient-to-r from-green-200 via-yellow-200 via-50% via-orange-200 to-red-300 dark:from-green-900 dark:via-yellow-900 dark:to-red-900 shadow-md"
                         indicatorClassName={cn("transition-all rounded-full shadow-lg", pollutionLevels[pollutionData.level].color)}
                       />
-                      <div className="flex justify-between text-xs text-slate-500">
+                      <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mt-2">
                         <span>Good</span>
                         <span>Moderate</span>
                         <span>Unhealthy</span>

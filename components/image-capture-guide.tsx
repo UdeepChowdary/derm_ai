@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState } from "react"
-import NextImage from "next/image"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -78,13 +77,15 @@ export function ImageCaptureGuide({
               <p className="text-sm text-slate-600 dark:text-slate-400">
                 Take photos in natural daylight whenever possible. Position yourself near a window but avoid direct sunlight.
               </p>
-              <div className="relative h-40 w-full rounded-md overflow-hidden">
-                <NextImage 
-                  src="/images/natural-light-example.jpg" 
-                  alt="Natural lighting example"
-                  fill
-                  className="object-cover"
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950 p-2.5 rounded-md">
+                  <p className="text-xs text-green-600 dark:text-green-400 font-medium mb-1">Indirect Daylight</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">Facing a bright window for even, true-to-life skin color</p>
+                </div>
+                <div className="border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950 p-2.5 rounded-md">
+                  <p className="text-xs text-red-600 dark:text-red-400 font-medium mb-1">Direct Flash / Sun</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">Creates glare and washes out subtle redness or texture</p>
+                </div>
               </div>
             </div>
             
@@ -183,14 +184,6 @@ export function ImageCaptureGuide({
                       Good Example
                     </Badge>
                   </div>
-                  <div className="relative h-40 w-full rounded-md overflow-hidden mb-2">
-                    <NextImage 
-                      src="/images/good-skin-photo-example.jpg" 
-                      alt="Good skin photo example"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
                   <ul className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
                     <li className="flex items-start">
                       <Check className="h-3 w-3 text-green-500 mr-1 mt-0.5 flex-shrink-0" />
@@ -216,14 +209,6 @@ export function ImageCaptureGuide({
                       Poor Example
                     </Badge>
                   </div>
-                  <div className="relative h-40 w-full rounded-md overflow-hidden mb-2">
-                    <NextImage 
-                      src="/images/poor-skin-photo-example.jpg" 
-                      alt="Poor skin photo example"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
                   <ul className="text-xs text-slate-600 dark:text-slate-400 space-y-1">
                     <li className="flex items-start">
                       <X className="h-3 w-3 text-red-500 mr-1 mt-0.5 flex-shrink-0" />
@@ -245,7 +230,7 @@ export function ImageCaptureGuide({
         </Tabs>
         
         <DialogClose asChild>
-          <Button onClick={onClose} className="w-full mt-4">
+          <Button onClick={onClose} className="w-full mt-4 bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white">
             Got it
           </Button>
         </DialogClose>

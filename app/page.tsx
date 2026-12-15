@@ -48,20 +48,8 @@ export default function SplashScreen() {
 
       <div className="w-full max-w-md mx-auto text-center space-y-8 z-10">
         {/* Interactive Logo */}
-        <div 
-          className="flex justify-center items-center cursor-pointer" 
-          onClick={handleLogoInteraction}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleLogoInteraction();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label="Interactive Derm AI Logo"
-        >
-          <InteractiveLogo size="lg" className="mx-auto" />
+        <div className="flex justify-center items-center">
+          <InteractiveLogo size="lg" className="mx-auto" onClick={handleLogoInteraction} />
         </div>
 
         <h1 className="text-3xl font-bold text-slate-800 dark:text-white">Derm AI</h1>
@@ -75,11 +63,9 @@ export default function SplashScreen() {
         </div>
 
         {/* Get Started Button */}
-        <Link href="/home" className="block w-full">
-          <Button className="w-full py-6 text-lg bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700">
-            Get Started
-          </Button>
-        </Link>
+        <Button asChild className="w-full py-6 text-lg bg-teal-500 hover:bg-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700 text-white">
+          <Link href="/home">Get Started</Link>
+        </Button>
 
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-8">Your personal skin health assistant</p>
       </div>

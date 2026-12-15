@@ -36,7 +36,7 @@ describe("Server API Proxy Routes", () => {
       const response = await analyzeHandler(req);
       const data = await response.json();
 
-      expect([200, 400, 429]).toContain(response.status);
+      expect([200, 400, 422, 429]).toContain(response.status);
       expect(data).toBeDefined();
     });
   });

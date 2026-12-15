@@ -26,7 +26,7 @@ export default function UVPage() {
         </div>
       </header>
 
-      <main className="container py-6 relative z-10">
+      <main className="container max-w-2xl mx-auto py-6 pb-24 px-4 relative z-10">
         <PageTransition>
           <UVIndexTracker />
         </PageTransition>

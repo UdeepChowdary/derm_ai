@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react"
 interface InteractiveLogoProps {
   size?: "sm" | "md" | "lg"
   className?: string
+  onClick?: () => void
 }
 
-export function InteractiveLogo({ size = "md", className = "" }: InteractiveLogoProps) {
+export function InteractiveLogo({ size = "md", className = "", onClick }: InteractiveLogoProps) {
   const scanAnimationRef = useRef<SVGGElement>(null)
   const scanLineRef = useRef<SVGLineElement>(null)
   const logoRef = useRef<HTMLDivElement>(null)
@@ -69,6 +70,7 @@ export function InteractiveLogo({ size = "md", className = "" }: InteractiveLogo
 
   // Handle tap/click with ripple effect
   const handleTap = () => {
+    onClick?.()
     setIsPressed(true)
 
     // Double tap detection
